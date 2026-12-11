@@ -34,5 +34,15 @@ class RecenterIn(BaseModel):
     trim_setting: Trim
 
 
+class GearPlanIn(BaseModel):
+    candidates: list[Trim]=Field(min_length=2,max_length=2)
+
+    @model_validator(mode="after")
+    def distinct(self):
+        if self.candidates[0]==self.candidates[1]:
+            raise ValueError("Offer two distinct candidate centering trims")
+        return self
+
+
 class SignIn(BaseModel):
     card_ref: Code

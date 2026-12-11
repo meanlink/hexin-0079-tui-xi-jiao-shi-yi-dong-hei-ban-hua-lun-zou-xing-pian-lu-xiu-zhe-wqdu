@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends
 
 from core.access import allow
 from core.db import transaction
-from domain import intake, signoff, travel_store, witnesses
-from domain.contracts import OrderIn, RecenterIn, SignIn, WitnessIn
+from domain import gear_plans, intake, signoff, travel_store, witnesses
+from domain.contracts import GearPlanIn, OrderIn, RecenterIn, SignIn, WitnessIn
 
 router=APIRouter(prefix="/travel-orders",tags=["Conformal lane fits and positioning witness"])
 
@@ -30,6 +30,12 @@ def witness(item: int,body: WitnessIn,user=Depends(allow("operator"))):
 def recenter(item: int,body: RecenterIn,user=Depends(allow("operator"))):
     with transaction() as conn:
         return intake.recenter(conn,travel_store.order(conn,item,lock=True),body.trim_setting,user["id"])
+
+
+@router.post("/{item}/gear-plan")
+def gear_plan(item: int,body: GearPlanIn,user=Depends(allow("operator"))):
+    with transaction() as conn:
+        return gear_plans.arrange(conn,travel_store.order(conn,item,lock=True),body.candidates,user["id"])
 
 
 @router.post("/{item}/sign")

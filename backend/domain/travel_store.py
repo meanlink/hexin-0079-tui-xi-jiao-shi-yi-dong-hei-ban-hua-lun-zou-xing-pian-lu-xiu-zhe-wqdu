@@ -16,5 +16,6 @@ def detail(conn,item):
     row["bands"]=conn.execute("SELECT * FROM prediction_bands WHERE order_id=%s ORDER BY cycle",(item,)).fetchall()
     row["witnesses"]=conn.execute("SELECT * FROM track_witnesses WHERE order_id=%s ORDER BY cycle,checkpoint",(item,)).fetchall()
     row["recenters"]=conn.execute("SELECT * FROM frame_recenters WHERE order_id=%s ORDER BY cycle",(item,)).fetchall()
+    row["gear_plans"]=conn.execute("SELECT * FROM trial_gear_plans WHERE order_id=%s ORDER BY cycle",(item,)).fetchall()
     row["signed_card"]=conn.execute("SELECT * FROM frame_tracking_cards WHERE order_id=%s",(item,)).fetchone()
     return row

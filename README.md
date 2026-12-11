@@ -26,4 +26,21 @@ docker compose exec -T backend python -m scripts.seed_demo
 5. 在原轨重测 0、25、50，三点均在允差内。管理员签 `LOCKPOS-079`，凭证明确引用第二周期。
 6. 另一次走行选择更窄的 `TRACK-STRICT`，模型区间本身越限，直接阻断见证流程。
 
+## 越线换档排档
+
+越线（`witness_hold`）的走行单可上报两个备选居中档，排下节课的一趟中段试走：
+
+```sh
+curl -fsS -X POST http://127.0.0.1:18508/travel-orders/1/gear-plan \
+  -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"candidates":[1.7,2.4]}'
+```
+
+- 用教室现有 176 条试走记录拟合 Ridge 中线，按本周期第 25 刻见证锚定同一块板的中段偏移，两档各报一个中段预报 `near_mid_mm`、`far_mid_mm`，同步接口，连报 32 张也在秒级。
+- 离原档位近的为调近档（省一次大幅调轮），远的为调远档（有时离线边更远）；预报在线内（压线也算）的调近档优先留下，否则留在线内的调远档，两档都在线外则 `chosen_trim` 留空。
+- 同一周期只认一份安排：两人同时提交或断线重试都返回已定排档，两档预报与选定档不再改，走行单的原档位和实走周期照旧。
+- 助教回原单 `GET /travel-orders/{id}` 查 `gear_plans`，看两档各自的中段预报和下节课试哪一档。
+
+`python -m scripts.verify_gear_forecast` 复核排档契约：普通工位与持续偏右工位各复走 32 趟，中段预报与复走读数平均相差不超过 0.2 mm（带正负号），32 张连报远低于 3 秒。
+
 点模型用 Ridge，校准半径取绝对残差排列第 `ceil((n+1)*0.9)` 项，另存样本指纹。按轮对与轨道限制速度范围。读入口 `/frames/{code}`、`/tracks/{code}`、`/travel-orders/{id}`，业务写入口挂在走行单。四组 SQL 定义资产、周期区间、测点、对轨签证。本地可使用 `backend/requirements.txt`、`uvicorn main:app` 和 `python -m core.queue_worker`。许可证见 `LICENSE`。

@@ -13,7 +13,7 @@ def features(r):
     return [speed,r["grade_milli"]/10,r["spacing_cm"]/40,float(r["tread"]=="nylon"),trim,speed*trim]
 
 
-def fit(rows,scenario):
+def fit_model(rows):
     train=[row for row in rows if not row["calibration"]]
     calibrate=[row for row in rows if row["calibration"]]
     if len(train)<40 or len(calibrate)<20:
@@ -24,7 +24,18 @@ def fit(rows,scenario):
     errors=np.abs(model.predict([features(r) for r in calibrate])-[r["deviation_mm"] for r in calibrate])
     n=len(errors)
     radius=float(np.sort(errors)[min(n,ceil((n+1)*0.90))-1])
-    center=float(model.predict([features(scenario)])[0])
     digest=sha256(json.dumps(rows,sort_keys=True).encode()).hexdigest()
-    return {"center":center,"lower":center-radius,"upper":center+radius,"radius":radius,"digest":digest,
+    return {"model":model,"radius":radius,"digest":digest,
             "fit_count":len(train),"calibration_count":n,"coverage_nominal":0.90}
+
+
+def center(fitted,scenario):
+    return float(fitted["model"].predict([features(scenario)])[0])
+
+
+def fit(rows,scenario):
+    fitted=fit_model(rows)
+    middle=center(fitted,scenario)
+    return {"center":middle,"lower":middle-fitted["radius"],"upper":middle+fitted["radius"],
+            "radius":fitted["radius"],"digest":fitted["digest"],"fit_count":fitted["fit_count"],
+            "calibration_count":fitted["calibration_count"],"coverage_nominal":fitted["coverage_nominal"]}
